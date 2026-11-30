@@ -500,3 +500,29 @@ test("canonicalSpelling collapses case variants to the most-used casing", () => 
   assert.deepStrictEqual(X.canonicalSpelling([]), []);
   assert.deepStrictEqual(X.canonicalSpelling(null), []);
 });
+
+test("isImeiType covers phones and tablets only", () => {
+  for (const t of ["Phone", "tablet", " Tablet ", "Smartphone", "iPad", "Phones"]) assert.ok(X.isImeiType(t), t);
+  for (const t of ["Laptop", "Speaker/Mic", "Microphone", "Headphones", "", null]) assert.ok(!X.isImeiType(t), String(t));
+});
+
+test("imeiProblem accepts valid 15-digit IMEIs and rejects typos", () => {
+  assert.strictEqual(X.imeiProblem("490154203237518"), null);
+  assert.strictEqual(X.imeiProblem("49 015420 323751 8"), null);
+  assert.strictEqual(X.imeiProblem(""), null);
+  assert.match(X.imeiProblem("490154203237519"), /check digit/);
+  assert.match(X.imeiProblem("49015420323751"), /15 digits/);
+  assert.match(X.imeiProblem("49015420323751A"), /15 digits/);
+});
+
+test("findImeiCollision and findAssetByCode use the IMEI", () => {
+  const items = [
+    { id: "1", tag: "XL-1", serial: "S1", imei: "490154203237518" },
+    { id: "2", tag: "XL-2", serial: "S2", imei: "" },
+  ];
+  assert.strictEqual(X.findImeiCollision(items, "49-0154-2032-3751-8").id, "1");
+  assert.strictEqual(X.findImeiCollision(items, "490154203237518", "1"), null);
+  assert.strictEqual(X.findImeiCollision(items, ""), null);
+  assert.strictEqual(X.findAssetByCode(items, "490154203237518").id, "1");
+  assert.strictEqual(X.findAssetByCode(items, "S2").id, "2");
+});

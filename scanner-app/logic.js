@@ -226,6 +226,40 @@
     return PLACEHOLDER_SERIALS.indexOf(v) > -1;
   }
 
+  // IMEI applies to phones and tablets only. Exact type names (not a
+  // substring test) so "Speaker/Mic"-style types never match "phone".
+  function isImeiType(type) {
+    return /^(phone|tablet|mobile phone|smartphone|ipad)s?$/i.test(String(type == null ? "" : type).trim());
+  }
+  // Keep digits only: IMEIs are often copied as "35 209900 176148 1".
+  function normalizeImei(s) {
+    return String(s == null ? "" : s).replace(/[\s\-\/.]/g, "");
+  }
+  // null when valid (or blank), else a message. An IMEI is 15 digits whose
+  // last digit is a Luhn check digit, so typos are caught before saving.
+  function imeiProblem(s) {
+    const v = normalizeImei(s);
+    if (!v) return null;
+    if (!/^\d{15}$/.test(v)) return "IMEI must be 15 digits (dial *#06# on the device to see it).";
+    let sum = 0;
+    for (let i = 0; i < 15; i++) {
+      let d = v.charCodeAt(i) - 48;
+      if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    return sum % 10 === 0 ? null : "IMEI " + v + " fails its check digit — re-check the number.";
+  }
+  // Another asset already carrying this IMEI, or null.
+  function findImeiCollision(items, imei, ignoreId) {
+    const v = normalizeImei(imei);
+    if (!v) return null;
+    for (const it of items || []) {
+      if (ignoreId != null && String(it && it.id) === String(ignoreId)) continue;
+      if (it && normalizeImei(it.imei) === v) return it;
+    }
+    return null;
+  }
+
   // Would `serial` collide if added to `items` (enriched rows
   // { id, tag, serial })? Returns null when clean, otherwise
   // { type: "serial", item } (another asset already carries it) or
@@ -407,6 +441,13 @@
     for (const it of items || []) {
       if (String(it.serial || "").toLowerCase().trim() === clean) return it;
     }
+    // Phone/tablet boxes carry an IMEI barcode: last resort after tag/serial.
+    const imei = normalizeImei(clean);
+    if (/^\d{15}$/.test(imei)) {
+      for (const it of items || []) {
+        if (normalizeImei(it.imei) === imei) return it;
+      }
+    }
     return null;
   }
 
@@ -552,6 +593,10 @@
     PLACEHOLDER_SERIALS,
     isPlaceholderSerial,
     findSerialCollision,
+    isImeiType,
+    normalizeImei,
+    imeiProblem,
+    findImeiCollision,
     canonicalSpelling,
     csvCell,
     toCsv,

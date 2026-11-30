@@ -42,6 +42,7 @@
     Department: "department",
     EmployeeNumber: "employee_number",
     PhoneNumber: "phone_number",
+    Imei: "imei",
     Condition: "condition",
     RAM: "ram",
     Region: "region",
@@ -241,6 +242,7 @@
         return isPlaceholder ? "" : s;
       })(),
       model: str(row.model),
+      imei: str(extra.imei),
       employee: str(row.employee),
       department: str(extra.department),
       location: str(row.location),
