@@ -58,5 +58,15 @@
     "noSerial": 33,
     "stale": 34,
     "dupSerials": 3
+  },
+  {
+    "generated": "2026-12-02T01:15:06Z",
+    "totalAssets": 236,
+    "clean": 75,
+    "score": 32,
+    "untagged": 0,
+    "noSerial": 33,
+    "stale": 161,
+    "dupSerials": 3
   }
 ]
